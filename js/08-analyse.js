@@ -248,7 +248,7 @@ function driftEval(an, t0, t1) {
 }
 
 /* ===== uitvoering ===== */
-const SBANDS = [{min:80, n:'Goed', c:'var(--fris)', t:'#e3f4ec'}, {min:55, n:'Redelijk', c:'var(--letop)', t:'#fdf1dc'}, {min:0, n:'Laag', c:'var(--moe)', t:'#fbe7e5'}];
+const SBANDS = [{min:80, n:'Goed', c:'var(--fris)', t:'#d6f5e7'}, {min:55, n:'Redelijk', c:'var(--letop)', t:'#ffefcc'}, {min:0, n:'Laag', c:'var(--moe)', t:'#fde3df'}];
 const sband = s => SBANDS.find(b => s >= b.min);
 // tempo (omgerekend naar vlak) van gelijke stukken van een stap, op bewegingstijd
 function pieces(an, t0, t1, n) {
@@ -320,7 +320,7 @@ function evalRun(r, vd) {
 }
 
 /* ===== inspanning ===== */
-const EFFORT = {licht:{n:'Licht', c:'var(--fris)', t:'#e3f4ec'}, normaal:{n:'Normaal', c:'var(--normaal)', t:'var(--acc2)'}, zwaar:{n:'Zwaar', c:'var(--letop)', t:'#fdf1dc'}, heel:{n:'Heel zwaar', c:'var(--moe)', t:'#fbe7e5'}, voluit:{n:'Voluit', c:'var(--ink)', t:'var(--surf)'}};
+const EFFORT = {licht:{n:'Licht', c:'var(--fris)', t:'#d6f5e7'}, normaal:{n:'Normaal', c:'var(--normaal)', t:'var(--acc2)'}, zwaar:{n:'Zwaar', c:'var(--letop)', t:'#ffefcc'}, heel:{n:'Heel zwaar', c:'var(--moe)', t:'#fde3df'}, voluit:{n:'Voluit', c:'var(--ink)', t:'var(--surf)'}};
 const effortKey = p => p <= -1 ? 'licht' : p < 1 ? 'normaal' : p < 2 ? 'zwaar' : 'heel';
 // gevoel tegenover wat bij de training hoort: heel licht 2, licht 4, goed 5, zwaar 7, heel zwaar 9
 const feelPts = (v, hard) => v == null ? null : hard ? (v >= 8 ? 1 : v <= 3 ? -1 : v <= 4 ? -.5 : 0) : v >= 8 ? 1.5 : v >= 6.5 ? 1 : v <= 3 ? -.5 : 0;

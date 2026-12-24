@@ -10,11 +10,8 @@ const metaRow = L => '<div class="meta">' + L.filter(Boolean).map(([v, l]) => '<
 
 /* ===== kop en status ===== */
 function renderHeader() {
-  const t = C.t, h = new Date().getHours();
-  $('#hdate').textContent = DNL[t.getDay()] + ' ' + t.getDate() + ' ' + MON[t.getMonth()] + (isLive() ? '' : ' · demo');
-  $('#htitle').textContent = h < 12 ? 'Goedemorgen' : h < 18 ? 'Goedemiddag' : 'Goedenavond';
-  $('#modeBar').innerHTML = isLive() && !S.write ? '<button class="modebar" data-go="switch"><span><b>Kijkstand</b> · stuurt nog niets naar je horloge</span><span class="chev">›</span></button>' : '';
-  renderStatus();
+  $('#modeBar').innerHTML = isLive() && !S.write ? '<button class="modebar" data-go="switch"><span><b>Kijkstand</b>: stuurt nog niets naar je horloge</span><span class="chev">›</span></button>' : '';
+  renderHero(); renderStatus();
 }
 const statusColor = k => 'var(--' + (k === 'onbekend' ? 'normaal' : k) + ')';
 function paintScale(root, R, open) {
@@ -23,14 +20,14 @@ function paintScale(root, R, open) {
   root.querySelectorAll('.rs-labs span').forEach((e,k) => e.classList.toggle('on', k === i));
   const mk = root.querySelector('.rs-mk');
   mk.style.display = R.score == null ? 'none' : '';
-  if (R.score != null) mk.style.left = open ? 'clamp(0px, calc(' + R.score + '% - 8px), calc(100% - 16px))' : '0px';
+  if (R.score != null) mk.style.left = open ? 'clamp(0px, calc(' + R.score + '% - 9px), calc(100% - 18px))' : '0px';
 }
 function renderStatus() {
   const rs = $('#rs'), open = rs.classList.contains('open');
-  rs.style.setProperty('--sc', statusColor(R.key));
+  rs.style.setProperty('--sc', statusColor(R.key)); rs.dataset.k = R.key;
   $('#rlabel').textContent = R.label;
-  $('#rscore').innerHTML = R.score == null ? '' : R.score + '<small>/100</small>';
-  $('#htop').style.setProperty('--cw', Math.ceil($('#rmain').offsetWidth + 26) + 'px');
+  $('#rscore').textContent = R.score == null ? '' : R.score;
+  $('#htop').style.setProperty('--cw', Math.ceil($('#rmain').offsetWidth + 32) + 'px');
   paintScale(rs, R, open);
   $('#rchip').setAttribute('aria-label', 'Status: ' + R.label + (R.score == null ? '' : ', score ' + R.score + ' van 100') + '. ' + (open ? 'Tik om in te klappen.' : 'Tik voor de schaal.'));
 }
@@ -47,8 +44,8 @@ function renderStrip() {
   $('#strip').innerHTML = Array.from({length:7}, (_, i) => {
     const d = addDays(C.cur, i), ds = ymd(d), s = sessionOn(ds), done = runsOn(ds).length;
     const mk = s ? mkClass(s) : done ? 'done' : 'none', bs = bikeOn(ds), bst = bs ? bikeStatus(bs) : null;
-    const bmk = bs ? '<i class="mk ' + (bst === 'plan' ? 'fb' : bst) + (s || done ? ' sm' : '') + '"></i>' : '';
-    return '<button class="day' + (ds === ymd(C.t) ? ' today' : '') + (ds === SEL ? ' sel' : '') + '" data-d="' + ds + '" aria-label="' + DNL[d.getDay()] + ' ' + d.getDate() + '"><span>' + DN[d.getDay()] + '</span><b>' + d.getDate() + '</b>' + (bs && !s && !done ? bmk : '<i class="mk ' + mk + '"></i>' + bmk) + '</button>';
+    const bmk = bs ? '<i class="mk ' + (bst === 'plan' ? 'bi' : bst) + '"></i>' : '';
+    return '<button class="day' + (ds === ymd(C.t) ? ' today' : '') + (ds === SEL ? ' sel' : '') + '" data-d="' + ds + '" aria-label="' + DNL[d.getDay()] + ' ' + d.getDate() + '"' + (ds === SEL ? ' aria-pressed="true"' : '') + '><span>' + DN[d.getDay()] + '</span><b>' + d.getDate() + '</b>' + '<i class="mks">' + (bs && !s && !done ? bmk : '<i class="mk ' + mk + '"></i>' + bmk) + '</i></button>';
   }).join('');
 }
 function runSummary(r) {
@@ -59,46 +56,60 @@ function fbButtons(r) {
   const cur = rpeIdx(S.fb[r.id] ?? r.rpe);
   return '<div class="fb">' + RPEL.map((l,i) => '<button data-fb="' + esc(r.id) + '" data-i="' + i + '"' + (i === cur ? ' class="on"' : '') + '><i style="background:' + RPEC[i] + '"></i>' + l + '</button>').join('') + '</div>';
 }
-// twee scores op de kaart van een gedane run
-function miniScores(r) {
-  const ev = evalRun(r, vdForRun(r)); if (!ev) return isLive() && anBusy ? '<p class="note">De analyse wordt nog gemaakt.</p>' : '';
-  const L = [];
-  if (ev.exec != null) L.push(['Uitvoering', ev.exec, sband(ev.exec)]);
-  if (ev.effort) L.push(['Inspanning', EFFORT[ev.effort.key].n, EFFORT[ev.effort.key]]);
-  return L.length ? '<div class="mini">' + L.map(([n, v, B]) => '<button data-act="' + esc(r.id) + '" style="--tc:' + B.c + ';--tt:' + B.t + '"><span>' + n + '</span><b>' + v + '</b></button>').join('') + '</div>' : '';
+// een gedane run: cijfers, wat het kostte en hoe het voelde. De score zelf staat bovenaan op de baan
+function doneCard(r, i, all) {
+  const ev = evalRun(r, vdForRun(r)), act = 'data-act="' + esc(r.id) + '"';
+  return '<div class="dcard"><div class="shead"><h3>' + esc(r.name) + '</h3><span class="pill g">Gedaan</span></div>' + runSummary(r) +
+    (i && ev && ev.exec != null ? '<p class="note">Uitvoering ' + ev.exec + ', ' + sband(ev.exec).n.toLowerCase() + '.</p>' : '') +
+    (ev && ev.effort ? effScale(ev, act) : !ev && isLive() && anBusy ? '<p class="note">De analyse wordt nog gemaakt.</p>' : '') +
+    btns(btn(isFree(r.date) ? 'Bekijk hartslag' : 'Bekijk analyse', act, '')) + '<div class="shead"><h3 style="font-size:17px">Hoe voelde het?</h3></div>' + fbButtons(r) + '</div>';
 }
-const doneCard = (r, when, title) => '<div class="card"><div class="kicker">' + when + ' <span class="pill g">Gedaan</span>' + (title ? '<span>' + esc(title) + '</span>' : '') + '</div><div class="big">' + esc(r.name) + '</div>' + runSummary(r) + miniScores(r) +
-  btns(btn(isFree(r.date) ? 'Bekijk hartslag' : 'Bekijk analyse', 'data-act="' + esc(r.id) + '"')) + '<div class="sm" style="margin-top:16px;font-weight:600">Hoe voelde het?</div>' + fbButtons(r) + '</div>';
 const freeCard = (s, when) => '<div class="card"><div class="kicker">' + (when ? when + ' ' : '') + (sesStatus(s) === 'miss' ? '<span class="pill r">Gemist</span>' : '<span class="pill">Vrij</span>') + '</div><div class="big">' + esc(s.title) + (s.sub ? ' <span class="mute" style="font-weight:600">' + esc(s.sub) + '</span>' : '') + '</div><p class="note">' + esc(s.why || '') + '</p>' + (s.date >= ymd(C.t) ? btns(btn('Aanpassen', 'data-edit="' + s.orig + '"')) : '') + '</div>';
 const sesMeta = s => { const km = estKm(s); return metaRow([[s.min + ' min', 'duur'], km ? ['~' + kmFmt(km) + ' km', 'afstand'] : null, s.role === 'extra' ? null : [esc(s.info.ph.n), weekLabel(s.info)]]); };
 const sesPill = (s, planned) => { const x = sesStatus(s); return x === 'skip' ? '<span class="pill o">Overgeslagen</span>' : x === 'miss' ? '<span class="pill r">Gemist</span>' : x === 'done' ? '<span class="pill g">Gedaan</span>' : '<span class="pill">' + planned + '</span>'; };
 const sesTitle = s => esc(s.title) + (s.sub ? ' <span class="mute" style="font-weight:600">' + esc(s.sub) + '</span>' : '');
-function bikeCard(bs, when) {
+/* de stappen onder elkaar, herhalingen op één regel */
+const STEPN = {rec:'Herstel', easy:'Rustig', steady:'Duurtempo', tempo:'Tempo', thr:'Drempel', vo2:'Snel', spr:'Versnelling'};
+const targetShort = x => targetHuman(x).split(' · ')[0].replace(' /km', ' per km');
+function stepRows(s) {
+  const row = (z, t, sub, d, look) => '<div class="srow"><i style="background:' + Z[look || z].c + '"></i><div><b>' + t + '</b><span>' + esc(sub) + '</span></div><strong>' + d + '</strong></div>', len = x => x.km ? kmFmt(x.km) + ' km' : hum(x.sec);
+  return '<div class="srows">' + s.blocks.map(b => {
+    if (b.reps > 1) { const [m, r] = b.steps; return row(m.z, STEPN[m.z] + (r ? ', dan ' + hum(r.sec) + ' herstel' : ''), targetShort(m), b.reps + ' × ' + len(m)); }
+    return b.steps.map((x, i) => row(x.test ? 'thr' : x.z, x.test ? '5 km test' : b.label === 'Warmup' && !i ? 'Inlopen' : b.label === 'Cooldown' ? 'Uitlopen' : STEPN[x.z], targetShort(x), len(x), b.label === 'Cooldown' ? 'easy' : null)).join('');
+  }).join('') + '</div>';
+}
+function bikeCard(bs, when, sub) {
   const x = bikeStatus(bs), r = ridesOn(bs.date)[0], z = bikeZoneBpm();
-  const pill = x === 'done' ? '<span class="pill g">Gedaan</span>' : x === 'miss' ? '<span class="pill r">Gemist</span>' : '<span class="pill" style="color:' + CAT.fiets.c + '">Fietsen</span>';
+  const pill = x === 'done' ? '<span class="pill g">Gedaan</span>' : x === 'miss' ? '<span class="pill r">Gemist</span>' : '<span class="pill g">Fietsen</span>';
   return '<div class="card"><div class="kicker">' + (when ? when + ' ' : '') + pill + '<span>gymfiets</span></div><div class="big">' + esc(bs.title) + ' <span class="mute" style="font-weight:600">' + bs.w + ' W</span></div>' +
     metaRow([[bs.min + ' min', 'duur'], [bs.w + ' W', 'vermogen'], [z || BIKEZ[0] + '–' + BIKEZ[1] + '%', 'hartslag']]) +
     (r ? '<p class="note">Gefietst: ' + mmss(r.min*60) + (r.hr ? ', gemiddeld ' + Math.round(r.hr) + ' bpm' : '') + '.</p>' + btns(btn('Bekijk analyse', 'data-act="' + esc(r.id) + '"')) : x === 'miss' ? '' : '<p class="note">' + esc(bikeWhy()) + '</p>') + '</div>';
 }
+// de eerstvolgende training, als er op de gekozen dag niets meer te lopen is
+function nextCard(ds) {
+  const from = ds > ymd(C.t) ? ds : ymd(C.t), n = allSessions().filter(s => s.date > from && sesStatus(s) === 'plan' && s.type !== 'Vrij').sort((a, b) => a.date < b.date ? -1 : 1)[0];
+  if (!n) return '';
+  const d = parse(n.date);
+  return '<button class="ses" data-open="' + n.orig + '"><div class="r"><span class="t">' + esc(n.title) + (n.sub ? ' ' + esc(n.sub) : '') + '</span><span class="chev">›</span></div><div class="sm mute">Hierna, ' + DNL[d.getDay()] + ' ' + d.getDate() + ' ' + MONL[d.getMonth()] + '</div></button>';
+}
 function renderDay() {
-  const ds = SEL, s = sessionOn(ds), rs = runsOn(ds), today = ymd(C.t), d = parse(ds);
-  const when = ds === today ? 'Vandaag' : ds === ymd(addDays(C.t,1)) ? 'Morgen' : cap(DNL[d.getDay()]) + (d < C.cur || d >= addDays(C.cur, 7) ? ' ' + d.getDate() + ' ' + MON[d.getMonth()] : '');
+  const ds = SEL, s = sessionOn(ds), rs = runsOn(ds), today = ymd(C.t), future = ds >= today, bs = bikeOn(ds);
   let h = '';
-  if (rs.length) h = rs.slice().reverse().map(r => doneCard(r, when, isFree(ds) ? S.free[ds].title : s && planForRun(r) ? s.title : '')).join('');
-  else if (s && s.type === 'Vrij') h = freeCard(s, when);
-  else if (s) h = '<div class="card"><div class="kicker">' + when + ' ' + sesPill(s, esc(s.type)) + (s.moved ? '<span>verplaatst</span>' : '') + '</div><div class="big">' + sesTitle(s) + '</div>' + sesMeta(s) +
-        profile(s, flat(s).length > 1 ? '' : 'mini') + '<div class="axis"><span>0</span><span>' + s.min + ' min</span></div>' +
-        (ownOn(s.date) ? '<p class="note">Je hebt zelf al een training op deze dag gepland, die gaat voor.</p>' : '') +
-        '<div class="btns">' + btn('Bekijk workout', 'data-open="' + s.orig + '"', '') + (s.date >= today ? btn('Aanpassen', 'data-edit="' + s.orig + '"') : '<span></span>') + '</div></div>';
-  const bs = bikeOn(ds);
-  if (bs) h += bikeCard(bs, h ? '' : when);
-  if (!h && inVac(ds)) h = '<div class="card"><div class="kicker">' + when + '</div><div class="big">Vakantie</div><p class="mute sm" style="margin:4px 0 0">Geen trainingen van ' + vacTxt(vacOf(ds)) + '. Geniet ervan.</p>' + btns(btn('Vakantie aanpassen', 'data-go="vac"')) + '</div>';
-  if (!h) h = '<div class="card"><div class="kicker">' + when + '</div><div class="big">Rustdag</div><p class="mute sm" style="margin:4px 0 0">Herstel hoort bij de training. Wandelen of fietsen mag, rustig aan.</p>' + (ds >= today ? btns(btn('Zelf iets plannen', 'data-edit="' + ds + '"')) : '') + '</div>';
+  if (rs.length) h = rs.slice().reverse().map(doneCard).join('');
+  else if (s && s.type === 'Vrij') h = '<p class="note">' + esc(s.why || '') + '</p>' + (future ? btns(btn('Aanpassen', 'data-edit="' + s.orig + '"')) : '');
+  else if (s) { const one = flat(s).length === 1, x = sesStatus(s), tags = (x === 'plan' ? '' : sesPill(s, '')) + (s.moved ? '<span class="pill">Verplaatst</span>' : '') + (s.own ? '<span class="pill">Zelf gepland</span>' : '');
+    h = (tags ? '<div class="kicker" style="margin:4px 0">' + tags + '</div>' : '') + stepRows(s) + (one ? '<p class="note">' + esc(s.why) + '</p>' : '') +
+      (ownOn(s.date) ? '<p class="note">Je hebt zelf al een training op deze dag gepland, die gaat voor.</p>' : '') +
+      btns(btn('Bekijk workout', 'data-open="' + s.orig + '"', ''), future && btn('Aanpassen', 'data-edit="' + s.orig + '"')); }
+  if (bs && (s || rs.length)) h += bikeCard(bs, 'Ook');
+  else if (bs) { const x = bikeStatus(bs), r = ridesOn(ds)[0], z = bikeZoneBpm();   // alleen fietsen: de cijfers staan al op de baan
+    h = '<div class="srow"><i style="background:var(--go)"></i><div><b>' + esc(bs.title) + '</b><span>' + (z ? 'hartslag ' + z : 'hartslag ' + BIKEZ[0] + '–' + BIKEZ[1] + '%') + ', ' + bs.w + ' W</span></div><strong>' + bs.min + ' min</strong></div>' + (r ? btns(btn('Bekijk analyse', 'data-act="' + esc(r.id) + '"', '')) : x === 'miss' ? '' : '<p class="note">' + esc(bikeWhy()) + '</p>'); }
+  if (!h && future) h = nextCard(ds) + btns(inVac(ds) ? btn('Vakantie aanpassen', 'data-go="vac"') : btn('Zelf iets plannen', 'data-edit="' + ds + '"'));
   $('#dayCard').innerHTML = h;
   // feedback-vraag voor de laatste run zonder gevoel
   const lr = D.runs.find(r => (S.fb[r.id] ?? r.rpe) == null && r.date >= ymd(addDays(C.t,-4)) && r.date !== SEL);
-  $('#fbCard').innerHTML = lr ? '<div class="card white"><div class="kicker">Feedback</div><h3 style="margin-top:4px">Hoe voelde je run van ' + fdate(lr.date) + '?</h3><p class="note">' + kmFmt(lr.km) + ' km · je gevoel telt mee voor je inspanning en je plan.</p>' + fbButtons(lr) + '</div>' : '';
-  $('#startCard').innerHTML = S.apiKey ? '' : '<div class="card white"><h3>Je eigen data koppelen</h3><p class="note" style="margin:6px 0 12px">Plak je API key van intervals.icu, dezelfde als in de eerste versie. Tot die tijd zie je voorbeelddata.</p><input type="password" id="fKey0" autocomplete="off" placeholder="API key" aria-label="API key">' + btns(btn('Koppelen', 'data-go="key"', '')) + '</div>';
+  $('#fbCard').innerHTML = lr ? '<div class="card"><h3>Hoe voelde je run van ' + fdate(lr.date) + '?</h3><p class="note">' + kmFmt(lr.km) + ' km. Je gevoel telt mee voor je inspanning en je plan.</p>' + fbButtons(lr) + '</div>' : '';
+  $('#startCard').innerHTML = S.apiKey ? '' : '<div class="card" style="margin:0 0 14px"><h3>Je eigen data koppelen</h3><p class="note" style="margin:6px 0 12px">Plak je API key van intervals.icu, dezelfde als in de eerste versie. Tot die tijd zie je voorbeelddata.</p><input type="password" id="fKey0" autocomplete="off" placeholder="API key" aria-label="API key">' + btns(btn('Koppelen', 'data-go="key"', '')) + '</div>';
 }
 function renderProgress() {
   const info = weekInfo(C.cur), wkS = WEEKS[ymd(C.cur)] || [], G = info.G;
@@ -120,7 +131,7 @@ function renderProgress() {
 /* ===== Plan ===== */
 function weekRow(m) {
   const wi = weekInfo(m), ses = WEEKS[ymd(m)] || [], cur = ymd(m) === ymd(C.cur), past = m < C.cur, wr = weekOf(D.runs, m);
-  const bw = bikeWeek(m), bdots = bw.map(b => { const x = bikeStatus(b); return '<i class="mk ' + (x === 'plan' ? 'fb' : x) + ' sm"></i>'; }).join('');
+  const bw = bikeWeek(m), bdots = bw.map(b => { const x = bikeStatus(b); return '<i class="mk ' + (x === 'plan' ? 'bi' : x) + '"></i>'; }).join('');
   const dots = (past ? Array.from({length: Math.max(plannedDays(m), wr.n)}, (_,j) => '<i class="mk ' + (j < wr.n ? 'done' : 'miss') + '"></i>').join('') : ses.map(s => '<i class="mk ' + mkClass(s) + '"></i>').join('')) + bdots;
   const right = past ? '<b>' + kmFmt(wr.km) + ' km</b>gelopen' : '<b>' + ses.filter(s => !s.skipped).reduce((a,s)=>a+s.min,0) + ' min</b>' + (cur ? 'deze week' : 'gepland');
   const after = x => x === 'done' ? ' · gedaan' : x === 'miss' ? ' · gemist' : x === 'skip' ? ' · overgeslagen' : '';
@@ -131,7 +142,7 @@ function weekRow(m) {
   } else {
     body = ses.map(s => { const x = sesStatus(s), r = x === 'done' ? runsOn(s.date)[0] : null;
       return '<button class="ses' + (s.skipped ? ' skipped' : '') + '" ' + (r ? 'data-act="' + esc(r.id) + '"' : s.type === 'Vrij' ? 'data-edit="' + s.orig + '"' : 'data-open="' + s.orig + '"') + '><div class="r"><span class="t">' + esc(s.title) + (s.sub ? ' · ' + esc(s.sub) : '') + '</span>' + (s.min ? '<span class="sm mute">' + s.min + ' min</span>' : '') + '</div><div class="sm mute">' + fdate(s.date) + (s.type === 'Vrij' ? ' · alleen hartslag' : '') + after(x) + (s.moved ? ' · verplaatst' : '') + (s.own ? ' · zelf gepland' : '') + '</div>' + (s.blocks.length ? profile(s,'mini') : '') + '</button>'; }).join('') +
-      bw.map(b => { const x = bikeStatus(b), r = ridesOn(b.date)[0], tag = r ? 'button' : 'div'; return '<' + tag + (r ? ' data-act="' + esc(r.id) + '"' : '') + ' class="ses"><div class="r"><span class="t"><i class="dot" style="background:' + CAT.fiets.c + ';margin-right:6px"></i>' + esc(b.title) + ' · ' + b.w + ' W</span><span class="sm mute">' + b.min + ' min</span></div><div class="sm mute">' + fdate(b.date) + ' · gymfiets' + after(x) + '</div></' + tag + '>'; }).join('');
+      bw.map(b => { const x = bikeStatus(b), r = ridesOn(b.date)[0], tag = r ? 'button' : 'div'; return '<' + tag + (r ? ' data-act="' + esc(r.id) + '"' : '') + ' class="ses"><div class="r"><span class="t"><i class="dot" style="background:' + CAT.fiets.c + ';margin-right:7px"></i>' + esc(b.title) + ' · ' + b.w + ' W</span><span class="sm mute">' + b.min + ' min</span></div><div class="sm mute">' + fdate(b.date) + ' · gymfiets' + after(x) + '</div></' + tag + '>'; }).join('');
   }
   const vac = vacIn(m), noLong = !past && !ses.some(s => s.role === 'long');
   if (vac) body += '<p class="empty sm">Vakantie van ' + vacTxt(vac) + ', geen trainingen.</p>';
@@ -140,9 +151,8 @@ function weekRow(m) {
 }
 function renderPlan() {
   const info = weekInfo(C.cur), next = weekInfo(addDays(info.start, 7*info.n)), up = goalList().filter(g => g.date >= ymd(C.t));
-  $('#blockCard').innerHTML = (info.G ? '<div class="kicker">Doel · ' + fdate(info.G.date) + '</div><div class="big">' + kmFmt(info.G.km) + ' km in ' + info.n + (info.n === 1 ? ' week' : ' weken') + '</div>' : '<div class="kicker">Blok ' + info.block + ' · fitter worden</div><div class="big">' + info.n + ' weken, 3 fases</div>') +
-    phaseBar(info.n, info.pre ? null : info.i) + '<div class="phl"><span>' + fdate(ymd(info.start)) + '</span><span>' + fdate(ymd(addDays(info.start, 7*info.n - 1))) + '</span></div>' +
-    up.filter(g => !info.G || g.date > info.G.date).map(g => '<p class="sm" style="margin:10px 0 0"><b>Daarna:</b> ' + kmFmt(g.km) + ' km op ' + fdate(g.date) + '</p>').join('') +
+  $('#blockCard').innerHTML = '<div class="shead" style="margin:8px 0 0"><h3>' + (info.pre ? 'Aanloop' : 'Week ' + (info.i+1) + ' van ' + info.n) + '</h3><span>' + (info.pre ? 'start ' + fdate(ymd(info.start)) : info.ph.n) + '</span></div>' +
+    up.filter(g => !info.G || g.date > info.G.date).map(g => '<p class="note">Daarna ' + kmFmt(g.km) + ' km op ' + fdate(g.date) + '.</p>').join('') +
     btns(btn('Doelen', 'data-go="goals"'), btn('Vakantie', 'data-go="vac"'));
   const rows = (b, n) => Array.from({length: n}, (_, i) => weekRow(addDays(b, 7*i))).join('');
   $('#weeks').innerHTML = (info.pre ? weekRow(C.cur) : '') + rows(info.start, info.n) +
@@ -157,7 +167,7 @@ function renderSync() {
   else if (S.write) h = btn('Stuur naar Garmin', 'data-go="push" style="width:100%"', '') + '<p class="note">' + (S.lastSig === sigOf(pushable()) ? 'Je plan staat in intervals.icu en gaat bij de volgende sync naar je horloge.' : 'Er zijn wijzigingen die nog niet verstuurd zijn.') + '</p>';
   else {
     const c = compareCal(), good = c.rows.filter(r => r.ok).length;
-    h = '<div class="card white"><h3>Gelijk aan je horloge?</h3><p class="note">' + (!c.rows.length ? 'Er staan nu geen trainingen van de oude app in je kalender.' : good === c.rows.length ? 'Ja, ' + (good === 1 ? 'de training' : 'alle ' + good + ' trainingen') + ' tot en met ' + fdate(c.last) + ' ' + (good === 1 ? 'is' : 'zijn') + ' gelijk.' : good + ' van de ' + c.rows.length + ' trainingen zijn gelijk.') + '</p>' +
+    h = '<div class="card"><h3>Gelijk aan je horloge?</h3><p class="note">' + (!c.rows.length ? 'Er staan nu geen trainingen van de oude app in je kalender.' : good === c.rows.length ? 'Ja, ' + (good === 1 ? 'de training' : 'alle ' + good + ' trainingen') + ' tot en met ' + fdate(c.last) + ' ' + (good === 1 ? 'is' : 'zijn') + ' gelijk.' : good + ' van de ' + c.rows.length + ' trainingen zijn gelijk.') + '</p>' +
       c.rows.map(r => '<div class="cmp"><span class="' + (r.ok ? 'ok' : 'slow') + '">' + (r.ok ? '✓' : '≠') + '</span><span><b>' + fdate(r.date) + '</b> ' + esc(r.mine || 'geen training') + (r.ok ? '' : '<br><span class="xs mute">nu op je horloge: ' + esc(r.other || 'niets') + (r.mine === r.other ? ', met andere tempo\'s' : '') + '</span>') + '</span></div>').join('') + btns(btn('Overstappen op versie 2', 'data-go="switch"', '')) + '</div>';
   }
   $('#syncBox').innerHTML = h;
@@ -177,7 +187,7 @@ function raceNote() {
 function trendHtml() {   // je laatste runs met een plan: uitvoering en inspanning onder elkaar
   const L = D.runs.filter(r => r.date >= ymd(addDays(C.t, -56))).map(r => ({r, ev: evalRun(r, vdForRun(r))})).filter(x => x.ev && x.ev.exec != null).slice(0, 8);
   if (!L.length) return '<p class="empty sm">Na je eerste geplande run zie je hier je scores.</p>';
-  return L.map(({r, ev}) => { const B = sband(ev.exec), E = ev.effort ? EFFORT[ev.effort.key] : null; return '<button class="tr" data-act="' + esc(r.id) + '"><span class="rb" style="background:' + B.c + '">' + ev.exec + '</span><span class="rtx"><b>' + esc(ev.rec.title) + '</b><span>' + fdate(r.date) + ' · ' + kmFmt(r.km) + ' km</span></span>' + (E ? '<span class="pill" style="background:' + E.t + ';color:' + E.c + '">' + E.n + '</span>' : '') + '</button>'; }).join('');
+  return L.map(({r, ev}) => { const B = sband(ev.exec), E = ev.effort ? EFFORT[ev.effort.key] : null; return '<button class="tr" data-act="' + esc(r.id) + '"><span class="rb" style="background:' + (B.min === 55 ? 'var(--thr);color:var(--ink)' : B.c) + '">' + ev.exec + '</span><span class="rtx"><b>' + esc(ev.rec.title) + '</b><span>' + fdate(r.date) + ' · ' + kmFmt(r.km) + ' km</span></span>' + (E ? '<span class="pill" style="background:' + E.t + ';color:' + E.c + '">' + E.n + '</span>' : '') + '</button>'; }).join('');
 }
 function renderStats() {
   if (VD) {
@@ -291,7 +301,7 @@ function actCard(a) {
   if (a.kcal) sec.push(Math.round(a.kcal) + ' kcal');
   if (a.load != null) sec.push('belasting ' + Math.round(a.load));
   if (fi >= 0) sec.push('voelde ' + RPEL[fi].toLowerCase());
-  return '<button class="card white" data-act="' + esc(a.id) + '"><div class="kicker"><i class="dot" style="background:' + c.c + '"></i>' + esc(typeNl(a.type)) + (a.time ? ' · ' + a.time : '') + '</div><div class="big" style="font-size:22px">' + esc(a.name) + '</div>' + metaRow(main) +
+  return '<button class="card" data-act="' + esc(a.id) + '"><div class="kicker"><i class="dot" style="background:' + c.c + '"></i>' + esc(typeNl(a.type)) + (a.time ? ' · ' + a.time : '') + '</div><div class="big" style="font-size:22px">' + esc(a.name) + '</div>' + metaRow(main) +
     (sec.length ? '<p class="note">' + sec.join(' · ') + '</p>' : '') + '<span class="more-l">Alle details ›</span></button>';
 }
 function planCard(s) {

@@ -1,9 +1,14 @@
 /* ========== 13. bediening: vensters, knoppen, instellingen en opstarten ========== */
 let lastFocus = null;
-function openSheet(html) { $('#toast').classList.remove('on'); if (!document.body.classList.contains('open-sheet')) lastFocus = document.activeElement; $('#sheetBody').innerHTML = html; $('#sheet').scrollTop = 0; document.body.classList.add('open-sheet'); setTimeout(() => { const b = $('#sheet .xbtn'); if (b) b.focus({preventScroll: true}); }, 50); }
-function closeSheet() { document.body.classList.remove('open-sheet'); if (lastFocus && lastFocus.focus) lastFocus.focus({preventScroll: true}); }
+// full: een heel scherm met blauwe bovenkant (een training van dichtbij), anders een venster van onderen
+function openSheet(html, full) { $('#toast').classList.remove('on'); $('#sheet').classList.toggle('full', !!full); document.body.classList.toggle('full-sheet', !!full); if (!document.body.classList.contains('open-sheet')) lastFocus = document.activeElement; $('#sheetBody').innerHTML = html; $('#sheet').scrollTop = 0; $('#fback').classList.remove('on'); document.body.classList.add('open-sheet'); setTimeout(() => { const b = $('#sheet .xbtn'); if (b) b.focus({preventScroll: true}); }, 50); }
+function closeSheet() { document.body.classList.remove('open-sheet', 'full-sheet'); if (lastFocus && lastFocus.focus) lastFocus.focus({preventScroll: true}); }
 const findOrig = o => allSessions().find(s => s.orig === o);
-const sheetHead = (t, sub) => '<div class="top" style="margin-bottom:6px"><div><div class="kicker">' + sub + '</div><h2 id="shTitle" style="margin:4px 0 0;font-size:24px">' + t + '</h2></div><button class="xbtn" aria-label="Sluiten">×</button></div>';
+const sheetHead = (t, sub) => '<div class="top" style="margin-bottom:6px"><div><div class="kicker">' + sub + '</div><h2 id="shTitle" style="margin:4px 0 0;font-size:25px;font-weight:800;letter-spacing:-.03em">' + t + '</h2></div><button class="xbtn" aria-label="Sluiten">×</button></div>';
+const ICB = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+// bovenkant van een heel scherm: terugknop, titel en de baan
+const fullHead = (t, sub, back, H) => '<div class="fh"><div class="wrap"><div class="fhtop"><button class="' + (back ? 'rbtn' : 'xbtn') + ' glass" ' + (back || '') + ' aria-label="' + (back ? 'Terug' : 'Sluiten') + '">' + ICB + '</button><div style="flex:1"><h2 id="shTitle">' + t + '</h2><div class="fsub">' + sub + '</div></div>' + (back ? '<button class="xbtn glass" aria-label="Sluiten">×</button>' : '') + '</div>' + (H ? '<div class="field">' + fieldHtml(H, Math.min(100, heroR())) + '</div>' : '') + '</div></div>';
+const fullBody = h => '<div class="fbody"><div class="wrap">' + h + '</div></div>';
 const opt = (attr, t, sub) => '<button class="opt" ' + attr + '><span><b>' + t + '</b><span>' + sub + '</span></span><span class="chev">›</span></button>';
 const field = (id, label, attrs, note) => '<label class="f" for="' + id + '">' + label + '</label><input id="' + id + '" ' + attrs + '>' + (note ? '<p class="note">' + note + '</p>' : '');
 
@@ -11,9 +16,9 @@ const field = (id, label, attrs, note) => '<label class="f" for="' + id + '">' +
 const stepRow = x => '<div class="stp"><i style="background:' + Z[x.z].c + '"></i><div><div class="lbl">' + (x.test ? '5 km test' : Z[x.z].n) + '</div><div class="tg">' + esc(targetHuman(x)) + '</div></div><div class="d">' + (x.km ? kmFmt(x.km) + ' km' : hum(x.sec)) + '</div></div>';
 function openWorkout(o) {
   const s = findOrig(o); if (!s) return;
-  const NL = {Warmup:'Warming-up', 'Main set':'Kern', Cooldown:'Cooling-down'};
+  const NL = {Warmup:'Inlopen', 'Main set':'Kern', Cooldown:'Uitlopen'};
   const body = s.blocks.map(b => b.reps > 1 ? '<div class="rep"><div class="h">' + b.reps + '× herhalen</div>' + b.steps.map(stepRow).join('') + '</div>'
-    : (b.label ? '<div class="xs mute" style="font-weight:700;margin-top:12px">' + NL[b.label] + '</div>' : '') + b.steps.map(stepRow).join('')).join('');
+    : (b.label ? '<div class="sm mute" style="font-weight:600;margin-top:12px">' + NL[b.label] + '</div>' : '') + b.steps.map(stepRow).join('')).join('');
   openSheet(sheetHead(sesTitle(s), fdate(s.date) + ' · <span class="pill">' + esc(s.type) + '</span>') + sesMeta(s) + profile(s, flat(s).length > 1 ? 'lg' : 'mini') + '<p class="sm mute" style="margin:8px 0 4px">' + esc(s.why) + '</p>' + body +
     (s.date >= ymd(C.t) && sesStatus(s) !== 'done' ? btns(btn('Verplaats', 'data-move="' + s.orig + '"'), btn(s.skipped ? 'Toch doen' : 'Overslaan', 'data-skip="' + s.orig + '"'), btn('Meer', 'data-edit="' + s.orig + '"')) : '') +
     '<p class="note">' + (S.target === 'hr' || !VD ? 'Op je horloge: hartslagdoelen. Je horloge piept als je hartslag buiten de zone komt.' : 'Op je horloge: tempodoelen per stap. Je horloge piept en trilt als je te snel of te langzaam gaat.') + '</p>');
@@ -34,7 +39,7 @@ function openMove(o) {
   const heavy = x => x.role === 'quality' || x.role === 'long' || (x.own && x.type !== 'Rustig');
   const hard = allSessions().filter(x => x.orig !== o && !x.skipped && heavy(x)).map(x => x.date), isH = heavy(s);
   const chips = Array.from({length:7}, (_,i) => { const d = addDays(mon,i), ds = ymd(d), dis = ds < today || taken.has(ds) || inVac(ds), near = isH && hard.some(x => Math.abs(parse(x) - d) <= DAY*1.1);
-    return '<button data-to="' + ds + '" data-o="' + o + '" data-near="' + (near ? 1 : 0) + '"' + (dis ? ' disabled' : '') + (ds === s.date ? ' style="border-color:var(--acc);color:var(--acc)"' : '') + '>' + DN[d.getDay()] + ' ' + d.getDate() + (near && !dis ? '<span class="xs" style="display:block;color:#a86c05;font-weight:600">zwaar ernaast</span>' : '') + '</button>'; }).join('');
+    return '<button data-to="' + ds + '" data-o="' + o + '" data-near="' + (near ? 1 : 0) + '"' + (dis ? ' disabled' : '') + (ds === s.date ? ' style="border-color:var(--acc);color:var(--acc)"' : '') + '>' + DN[d.getDay()] + ' ' + d.getDate() + (near && !dis ? '<span class="xs" style="display:block;color:#8a5000;font-weight:600">zwaar ernaast</span>' : '') + '</button>'; }).join('');
   openSheet(sheetHead('Verplaats ' + esc(s.title.charAt(0).toLowerCase() + s.title.slice(1)), 'Nu op ' + fdate(s.date)) + '<p class="sm mute">Kies een andere dag in dezelfde week.</p><div class="movechips">' + chips + '</div>' +
     (isH ? '<p class="note">Bij "zwaar ernaast" staat er de dag ervoor of erna ook een zware training. Kan, maar is minder goed voor je herstel.</p>' : '') + btns(s.moved && btn('Terug naar ' + fdate(s.orig), 'data-unmove="' + o + '"')));
 }
@@ -137,7 +142,7 @@ document.addEventListener('click', async e => {
     if (isLive()) { try { await req('/activity/' + encodeURIComponent(id), {method:'PUT', body:{icu_rpe: RPE[i], feel: i+1}}); } catch(err) { showMsg(esc(err.message), 'err'); } autoPush(); }
     return;
   }
-  if (t.classList.contains('day')) { SEL = d.d; renderStrip(); renderDay(); return; }
+  if (t.classList.contains('day')) { SEL = d.d; renderStrip(); renderDay(); renderHero(); return; }
   if (d.agstep) return agGo(+d.agstep);
   if (d.agm) { const [yy, mm] = d.agm.split('-').map(Number); AGM = new Date(yy, mm-1, 1); return renderAgenda(); }
   if (d.ag) { if (Date.now() - agSwiped < 400) return; AGSEL = d.ag; renderAgenda(); return openAgDay(d.ag); }
@@ -146,10 +151,15 @@ document.addEventListener('click', async e => {
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 $('#rchip').addEventListener('click', () => toggleStatus());
 $('#rwhy').addEventListener('click', openReadiness);
+// in een lang scherm zweeft de terugknop mee zodra de bovenste uit beeld is
+$('#sheet').addEventListener('scroll', () => { const on = $('#sheet').scrollTop > 220; $('#fback').classList.toggle('on', on); $('#fback').tabIndex = on ? 0 : -1; }, {passive: true});
+$('#fback').addEventListener('click', e => { e.stopPropagation(); const b = $('#sheet .fhtop button'); if (b) b.click(); });
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (R) renderStatus(); });
 $('#nav').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  document.querySelectorAll('#nav button').forEach(x => x.classList.toggle('on', x === b));
+  if (b.dataset.v === 'home' && C && (VIEW === 'home' || SEL < ymd(C.cur) || SEL >= ymd(addDays(C.cur, 7)))) { SEL = ymd(C.t); renderStrip(); renderDay(); }   // Vandaag is ook echt vandaag
+  VIEW = b.dataset.v; renderHero();
+  document.querySelectorAll('#nav button').forEach(x => { x.classList.toggle('on', x === b); if (x === b) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
   document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + b.dataset.v));
   if (b.dataset.v === 'prog') drawFit();
   if (b.dataset.v === 'agenda') renderAgenda();

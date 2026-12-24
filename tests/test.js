@@ -93,6 +93,17 @@ const base = A => A.run('({...copy(DEF), ...copy(START), apiKey: "x"})');
   A.set('D', {runs: []}); const s0 = A.run('readiness')(W, []).score; W[26].resp = 16.2; W[27].resp = 16.4; const s1 = A.run('readiness')(W, []);
   check('snellere ademhaling kost punten', s1.score < s0 - 10 && s1.breath.pen > 10, [s0, s1.score, s1.breath]);
 }
+/* ===== de baan bovenaan ===== */
+{
+  const A = load('2027-01-05T09:00:00', {lc2_settings: {...KEY, goals: [{km: 18, date: '2027-01-24'}, {km: 21.1, date: '2027-02-07'}], vac: [{from: '2026-12-24', to: '2027-01-01'}], days: [3, 0], bikeDays: [], planStart: '2026-11-23', pr5k: '22:04', pr5kDate: '2026-12-08'}});
+  A.run('D = build({}, {empty: true}); rebuild()');
+  const day = d => A.run('dayHero("' + d + '")'), sum = L => L.reduce((a, x) => a + x.f, 0), w = day('2027-01-06'), l = day('2027-01-10'), v = day('2026-12-24'), p = A.run('planHero()');
+  check('intervaldag: 5 x 3 min, rondje is even lang als de training', w.f1 === '5 × 3 min' && sum(w.segs) === A.run('totalSec(sessionOn("2027-01-06"))'), w);
+  check('duurloop: elk streepje een kilometer', l.f1 === '16 km' && l.segs.length === 16, l.f1);
+  check('vakantiedag telt mee', v.f1 === 'Vakantie' && v.f2 === 'Dag 1 van 9' && v.segs.length === 9, v);
+  check('rustdag heeft een lege baan', day('2027-01-08').segs.length === 0, day('2027-01-08'));
+  check('doel op de baan', p.f1 === '18 km' && p.f3 === 'nog 2 weken en 5 dagen', p);
+}
 /* ===== Garmin-bestand: voorbeeld van een training van 12 min inlopen, 3x 8 min met 2 min rust en 10 min uitlopen ===== */
 (async () => {
   const A = load('2027-01-02T09:00:00', {lc2_settings: {...KEY}}), b = require('fs').readFileSync(__dirname + '/voorbeeld.fit.gz');

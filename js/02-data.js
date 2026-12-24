@@ -55,7 +55,7 @@ async function loadLive() {
 }
 
 /* sporten */
-const CAT = {run:{n:'Hardlopen', c:'#1d3fbf'}, kracht:{n:'Kracht', c:'#f08a3c'}, fiets:{n:'Fietsen', c:'#1f9d61'}, overig:{n:'Overig', c:'#98a2b3'}};
+const CAT = {run:{n:'Hardlopen', c:'#1546c8'}, kracht:{n:'Kracht', c:'#c25a00'}, fiets:{n:'Fietsen', c:'#0f8f5e'}, overig:{n:'Overig', c:'#66738f'}};
 const TYPENL = {Run:'Hardlopen', VirtualRun:'Hardlopen binnen', TrailRun:'Trailrun', WeightTraining:'Kracht', Ride:'Fietsen', VirtualRide:'Fietsen binnen', GravelRide:'Gravel', MountainBikeRide:'Mountainbike', EBikeRide:'E-bike', Walk:'Wandelen', Hike:'Hiken', Swim:'Zwemmen', Yoga:'Yoga', Workout:'Training', Rowing:'Roeien', Elliptical:'Crosstrainer', Crossfit:'Crossfit', HighIntensityIntervalTraining:'HIIT'};
 const catOf = t => /Run/i.test(t) ? 'run' : /Weight|Strength|Crossfit|HighIntensity|HIIT/i.test(t) ? 'kracht' : /Ride|Cycl/i.test(t) ? 'fiets' : 'overig';
 const typeNl = t => TYPENL[t] || String(t || 'Activiteit').replace(/([a-z])([A-Z])/g, '$1 $2');

@@ -1,6 +1,6 @@
 /* ========== 1. hulpjes en instellingen ==========
    De bestanden in js/ worden na elkaar geladen en delen hun namen (geen modules, geen bouwstap). */
-const VERSION = '2.0';
+const VERSION = '2.1';
 const $ = s => document.querySelector(s);
 const DAY = 864e5, PFX = 'Coach: ';
 const DN = ['zo','ma','di','wo','do','vr','za'];

@@ -5,3 +5,4 @@
 - Nooit naar de kalender schrijven zonder `S.write` (na de overstap) en `D.ok` (alle data vers).
 - Fietsritten gaan nooit naar de kalender of het horloge. Geen kaart in het detailscherm.
 - Uitvoering kijkt nooit naar hartslag; hartslag hoort bij Inspanning.
+- Stijl Glas: glas alleen voor wat zweeft (menu, status, ronde knoppen), tekst en cijfers op een effen vlak. Geel is snel, groen is gedaan of goed, blauw is rustig. De baan bovenaan toont altijd iets echts: stappen, kilometers, score, weken of vakantiedagen.

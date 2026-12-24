@@ -1,6 +1,6 @@
 // Laadt de app-bestanden in node met een nep-scherm en een vaste datum. Geen internet nodig.
 const fs = require('fs'), vm = require('vm'), path = require('path');
-const FILES = ['01-basis','02-data','03-fit','04-tempo','05-training','06-status','07-plan','08-analyse','09-fiets','10-scherm','11-detail','12-uitleg','14-demo','13-bediening'];
+const FILES = ['01-basis','02-data','03-fit','04-tempo','05-training','06-status','07-plan','08-analyse','09-fiets','15-baan','10-scherm','11-detail','12-uitleg','14-demo','13-bediening'];
 function load(now, store = {}, fetchFn) {
   let off = new Date(now).getTime();
   class FD extends Date { constructor(...a) { if (a.length) super(...a); else super(off); } static now() { return off; } }
@@ -15,7 +15,7 @@ function load(now, store = {}, fetchFn) {
   const ctx = {console, Date: FD, setTimeout: f => { f(); return 0; }, clearTimeout(){}, URL, TextDecoder, Blob, Response, DecompressionStream, Uint8Array, DataView, btoa: s => Buffer.from(s).toString('base64'),
     localStorage: {getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }}, navigator: {}, ResizeObserver: class { observe(){} },
     document: {querySelector: q, querySelectorAll: () => [], addEventListener(){}, body: el(), activeElement: null, visibilityState: 'visible'}, scrollTo(){}, fetch: fetchFn || (() => Promise.reject(new Error('geen internet')))};
-  ctx.window = ctx; vm.createContext(ctx);
+  ctx.window = ctx; ctx.addEventListener = () => {}; vm.createContext(ctx);
   for (const f of FILES) {
     let src = fs.readFileSync(path.join(__dirname, '..', 'js', f + '.js'), 'utf8');
     if (f === '13-bediening') src = src.replace(/\nfillForm\(\);\nboot\(\);\s*$/, '\n');   // niet vanzelf starten

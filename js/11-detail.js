@@ -42,18 +42,27 @@ const tiles = (title, rows) => { rows = rows.filter(r => r && r[1] != null && r[
 let DS = null; // grafiekdata van het open detailscherm
 async function openActivity(id, back) {
   const b = AGLIST.find(x => String(x.id) === String(id)) || (D.acts || []).find(x => String(x.id) === String(id)); if (!b) return;
-  const head = (back ? '<button class="backbtn" data-agback="' + back + '">‹ ' + fdate(back) + '</button>' : '') +
-    sheetHead(esc(b.name), '<i class="dot" style="background:' + CAT[b.cat].c + '"></i>' + esc(typeNl(b.type)) + ' · ' + fdate(b.date) + (b.time ? ' · ' + b.time : ''));
-  openSheet(head + '<p class="mute" style="margin-top:20px">Gegevens laden…</p>');
+  const head = H => fullHead(esc(b.name), esc(typeNl(b.type)) + ', ' + fdate(b.date) + (b.time ? ' ' + b.time : ''), back ? 'data-agback="' + back + '"' : '', H);
+  const wt = {segs: [], f1: b.km >= 0.3 ? kmFmt(b.km) + ' km' : mmss(b.min*60), f2: 'Gegevens laden', f3: ''};
+  openSheet(head(wt) + fullBody(''), true);
   let det;
-  try { det = await getDetail(b); } catch(e) { $('#sheetBody').innerHTML = head + '<div class="banner err">' + esc(e.message) + '</div>'; return; }
+  try { det = await getDetail(b); } catch(e) { $('#sheetBody').innerHTML = head({...wt, f2: 'Laden lukte niet'}) + fullBody('<div class="banner err">' + esc(e.message) + '</div>'); return; }
   if (!document.body.classList.contains('open-sheet')) return;
   if (b.cat === 'run' && !anOf(b.id)) { anBox()[b.id] = summarize(b, det, det.more); saveAn(); STC = {}; }
   if (b.cat === 'fiets' && !anOf(b.id)) { anBox()[b.id] = summarizeRide(b, det); saveAn(); }
-  $('#sheetBody').innerHTML = head + detailHtml(b, det);
+  const body = detailHtml(b, det);   // zet ook RES klaar, de analyse van deze training
+  $('#sheetBody').innerHTML = head(actHero(b)) + fullBody(body);
   wireDetail(det);
 }
+// de baan bovenaan: je score, of anders de afstand of tijd als een rondje
+function actHero(b) {
+  const ev = RES && RES.id === b.id ? RES.ev || RES.ride : null, ride = b.cat === 'fiets';
+  if (ev && ev.exec != null) return {...scoreLap(ev.exec), attr: 'data-res="' + (ride ? 'R' : 'T') + '"', label: 'Uitvoering ' + ev.exec + ' van 100, bekijk de uitleg'};
+  const c = b.cat === 'run' ? '#a9c2ff' : ride ? GO1 : '#ffffff';
+  return b.km >= 0.3 ? {segs: [{f: 1, c, w: 16}], f1: kmFmt(b.km) + ' km', f2: mmss(b.min*60), f3: b.cat === 'run' ? perKm(b.min, b.km) : fmt1(b.km/(b.min/60)) + ' km/u'} : {segs: [{f: 1, c, w: 16}], f1: Math.round(b.min) + ' min', f2: esc(typeNl(b.type)), f3: b.hr ? 'hartslag ' + Math.round(b.hr) : ''};
+}
 function detailHtml(b, det) {
+  RES = null;
   const a = det.a || {}, st = det.st || {}, isRun = b.cat === 'run', isRide = b.cat === 'fiets';
   const km = (num(a.distance) ? a.distance : b.km*1000) / 1000, mov = num(a.moving_time) ? a.moving_time : b.min*60, ela = num(a.elapsed_time) ? a.elapsed_time : null;
   const hasDist = km >= 0.3, spd = hasDist && mov ? km*1000/mov : null;
@@ -134,9 +143,9 @@ function detailHtml(b, det) {
       : {n:'Snelheid', u:'km/u', v: bucket(V, N).map(x => x*3.6), f: fmt1, c:'var(--acc)', avg: fmt1(spd*3.6)});
     const hz = zoneTimes(a, st);
     if (st.heartrate) DS.ch.push({n:'Hartslag', u:'bpm', v: bucket(st.heartrate, N, x => x > 30 ? x : null), f: x => Math.round(x), c:'var(--vo2)', zones: hz && hz.bounds, avg: avgHr ? Math.round(avgHr) : ''});
-    if (alts.length && Math.max(...alts) - Math.min(...alts) >= 3) DS.ch.push({n:'Hoogte', u:'m', v: bucket(st.altitude, N), f: x => Math.round(x), c:'#8a94a6', avg: '', minSpan: 10});
-    if (st.cadence) DS.ch.push({n:'Cadans', u: cadU, v: bucket(st.cadence, N, x => x > 0 ? x*cadMul : null), f: x => Math.round(x), c:'#7c5cd6', avg: avgCad ? Math.round(avgCad) : ''});
-    if (st.watts) DS.ch.push({n:'Vermogen', u:'W', v: bucket(st.watts, N, x => x > 0 ? x : null), f: x => Math.round(x), c:'#f08a3c', avg: aw ? Math.round(aw) : ''});
+    if (alts.length && Math.max(...alts) - Math.min(...alts) >= 3) DS.ch.push({n:'Hoogte', u:'m', v: bucket(st.altitude, N), f: x => Math.round(x), c:'#66738f', avg: '', minSpan: 10});
+    if (st.cadence) DS.ch.push({n:'Cadans', u: cadU, v: bucket(st.cadence, N, x => x > 0 ? x*cadMul : null), f: x => Math.round(x), c:'#0f8f5e', avg: avgCad ? Math.round(avgCad) : ''});
+    if (st.watts) DS.ch.push({n:'Vermogen', u:'W', v: bucket(st.watts, N, x => x > 0 ? x : null), f: x => Math.round(x), c:'#e8780c', avg: aw ? Math.round(aw) : ''});
     DS.ch = DS.ch.filter(c => c.v.filter(x => x != null).length > 8);
     if (DS.ch.length) {
       const xl = i => DS.useD ? fmt1(DS.x[i]/1000) + ' km' : mmss(DS.x[i]);
@@ -161,7 +170,7 @@ function detailHtml(b, det) {
     h += '<div class="dsec"><h3>Rondes' + (rg ? ' <small>doel snel ' + pace(rg[1]) + '–' + pace(rg[0]) + ' /km</small>' : '') + '</h3><table class="tb"><tr><th>#</th><th>Tijd</th><th>Afstand</th><th>' + (usePaceX ? 'Tempo' : 'km/u') + '</th><th>HS</th>' + (rg ? '<th></th>' : '') + '</tr>' +
       iv.map((x,i) => { const work = x.type === 'WORK', p = num(x.average_speed) && x.average_speed > 0.5 ? x.average_speed : num(x.distance) ? x.distance/x.moving_time : null;
         let ev = ''; if (rg && work && p) { const ps = 1000/p; ev = ps > rg[0] + 3 ? '<span class="slow">langzamer</span>' : ps < rg[1] - 3 ? '<span class="fast">sneller</span>' : '<span class="ok">✓ op doel</span>'; }
-        return '<tr' + (work ? '' : ' class="mute"') + '><td>' + (work ? '<b style="color:var(--vo2)">Snel ' + (++w) + '</b>' : 'Herstel') + '</td><td>' + mmss(x.moving_time) + '</td><td>' + (num(x.distance) ? (x.distance >= 1000 ? fmt1(x.distance/1000) + ' km' : Math.round(x.distance) + ' m') : '–') + '</td><td>' + (p ? (usePaceX ? pace(1000/p) : fmt1(p*3.6)) : '–') + '</td><td>' + (num(x.average_heartrate) ? Math.round(x.average_heartrate) : '–') + '</td>' + (rg ? '<td>' + ev + '</td>' : '') + '</tr>'; }).join('') + '</table></div>';
+        return '<tr' + (work ? '' : ' class="mute"') + '><td>' + (work ? '<b style="color:#b34700">Snel ' + (++w) + '</b>' : 'Herstel') + '</td><td>' + mmss(x.moving_time) + '</td><td>' + (num(x.distance) ? (x.distance >= 1000 ? fmt1(x.distance/1000) + ' km' : Math.round(x.distance) + ' m') : '–') + '</td><td>' + (p ? (usePaceX ? pace(1000/p) : fmt1(p*3.6)) : '–') + '</td><td>' + (num(x.average_heartrate) ? Math.round(x.average_heartrate) : '–') + '</td>' + (rg ? '<td>' + ev + '</td>' : '') + '</tr>'; }).join('') + '</table></div>';
   }
 
   // 6. tijd in zones

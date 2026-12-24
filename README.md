@@ -21,6 +21,9 @@ Geen bouwstap: `index.html` laadt de bestanden in `js/` op volgorde.
 | 10-scherm, 11-detail, 12-uitleg | schermen |
 | 13-bediening | knoppen, instellingen, opstarten |
 | 14-demo | voorbeelddata |
+| 15-baan | de atletiekbaan bovenaan: training, score of doel als rondje |
+
+De stijl staat in `css/app.css` (stijl Glas), het lettertype Onest in `font/` (vrije licentie).
 
 ## Wijzigen
 1. `node tests/test.js` moet slagen.
