@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!-- Geen apple-mobile-web-app-status-bar-style: met black-translucent legt iOS 26 een waas over de bovenkant. De kleur van de statusbalk komt van .tint -->
 <meta name="apple-mobile-web-app-title" content="Loopcoach 2">
 <meta name="theme-color" content="#1546C8">
 <link rel="manifest" href="manifest.json">
@@ -14,10 +14,10 @@
 <title>Loopcoach 2</title>
 <link rel="preload" href="font/onest.woff2" as="font" type="font/woff2" crossorigin>
 <!-- Bij elke wijziging het nummer achter ?v= verhogen, anders gebruikt de telefoon oude bestanden -->
-<link rel="stylesheet" href="css/app.css?v=2">
+<link rel="stylesheet" href="css/app.css?v=3">
 </head>
 <body>
-<div class="sky"></div><div class="scap"></div>
+<div class="sky"></div><div class="scap"></div><div class="tint" aria-hidden="true"></div>
 <header id="hero">
   <div class="deco" id="deco" aria-hidden="true"></div>
   <div class="wrap">
@@ -173,20 +173,20 @@
 <button class="fback glass" id="fback" aria-label="Terug" tabindex="-1"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
 <div id="toast" role="status"></div>
 
-<script src="js/01-basis.js?v=2"></script>
-<script src="js/02-data.js?v=2"></script>
-<script src="js/03-fit.js?v=2"></script>
-<script src="js/04-tempo.js?v=2"></script>
-<script src="js/05-training.js?v=2"></script>
-<script src="js/06-status.js?v=2"></script>
-<script src="js/07-plan.js?v=2"></script>
-<script src="js/08-analyse.js?v=2"></script>
-<script src="js/09-fiets.js?v=2"></script>
-<script src="js/15-baan.js?v=2"></script>
-<script src="js/10-scherm.js?v=2"></script>
-<script src="js/11-detail.js?v=2"></script>
-<script src="js/12-uitleg.js?v=2"></script>
-<script src="js/14-demo.js?v=2"></script>
-<script src="js/13-bediening.js?v=2"></script>
+<script src="js/01-basis.js?v=3"></script>
+<script src="js/02-data.js?v=3"></script>
+<script src="js/03-fit.js?v=3"></script>
+<script src="js/04-tempo.js?v=3"></script>
+<script src="js/05-training.js?v=3"></script>
+<script src="js/06-status.js?v=3"></script>
+<script src="js/07-plan.js?v=3"></script>
+<script src="js/08-analyse.js?v=3"></script>
+<script src="js/09-fiets.js?v=3"></script>
+<script src="js/15-baan.js?v=3"></script>
+<script src="js/10-scherm.js?v=3"></script>
+<script src="js/11-detail.js?v=3"></script>
+<script src="js/12-uitleg.js?v=3"></script>
+<script src="js/14-demo.js?v=3"></script>
+<script src="js/13-bediening.js?v=3"></script>
 </body>
 </html>

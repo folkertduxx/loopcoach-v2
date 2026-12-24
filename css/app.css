@@ -27,8 +27,11 @@ header .glass,.fh .glass{background:rgba(255,255,255,.2)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass{background:rgba(255,255,255,.95)}header .glass,.fh .glass{background:#3c6cf0}}
 
 /* ===== het blauwe veld ===== */
-.sky{position:fixed;inset:0 0 auto 0;height:60vh;background:var(--acc);z-index:-1}
+.sky{position:fixed;inset:-100vh 0 auto 0;height:160vh;background:var(--acc);z-index:-1}
 .scap{position:fixed;inset:0 0 auto 0;height:var(--st);background:var(--acc);z-index:4}
+/* onzichtbare strook: iOS 26 leest hier de kleur van de statusbalk af en laat dan de waas weg. Moet vast staan, boven alles, over de volle breedte en hoger dan 10px */
+.tint{position:fixed;inset:0 0 auto 0;height:12px;z-index:50;pointer-events:none;background-color:#1546c8;-webkit-background-clip:text;background-clip:text}
+.open-sheet:not(.full-sheet) .tint{background-color:#0e2c81}
 header{position:sticky;top:0;z-index:0;background:var(--acc);color:#fff;padding:calc(var(--st) + 14px) 0 58px;overflow:hidden}
 header.low{padding-bottom:64px}
 .htop{position:relative;z-index:2;min-height:44px;display:flex;align-items:center;transition:min-height .38s cubic-bezier(.2,.8,.2,1)}
@@ -244,7 +247,7 @@ table.tb th:first-child,table.tb td:first-child{text-align:left;padding-left:0}t
 .full-sheet .scap{z-index:22}
 .grab{width:40px;height:5px;border-radius:3px;background:#c9d3ea;margin:0 auto 12px}
 .xbtn{appearance:none;border:0;background:var(--surf);width:44px;height:44px;border-radius:50%;cursor:pointer;font-size:22px;line-height:1;flex:none}
-.sheet.full{top:0;max-height:none;border-radius:0;padding:0}.full .grab{display:none}.full #sheetBody{max-width:none;padding:0}
+.sheet.full{top:0;max-height:none;border-radius:0;padding:0;background:linear-gradient(var(--acc) 50%,var(--bg) 50%)}.full .grab{display:none}.full #sheetBody{max-width:none;padding:0}
 .fh{background:var(--acc);color:#fff;padding:calc(var(--st) + 14px) 0 54px;overflow:hidden;position:sticky;top:0;z-index:0}
 .fh .fhtop{display:flex;align-items:center;gap:14px;position:relative;z-index:2}
 .fh h2{margin:0;font-size:19px;line-height:24px}.fh .fsub{font-size:14px;line-height:20px;color:#dce6ff}
@@ -258,7 +261,7 @@ table.tb th:first-child,table.tb td:first-child{text-align:left;padding-left:0}t
 
 /* ===== zwevend menu ===== */
 nav{position:fixed;left:0;right:0;bottom:calc(max(16px,var(--sb) - 4px));display:flex;gap:10px;max-width:560px;margin:0 auto;padding:0 16px;z-index:5;pointer-events:none}
-nav::before{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(92px + var(--sb));background:linear-gradient(rgba(255,255,255,0),rgba(255,255,255,.88));z-index:-1}
+nav::before{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(112px + var(--sb));background:linear-gradient(rgba(255,255,255,0),rgba(255,255,255,.72) 45%,rgba(255,255,255,.9));-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);-webkit-mask-image:linear-gradient(transparent,#000 36%);mask-image:linear-gradient(transparent,#000 36%);z-index:-1}
 .tabs{flex:1;height:64px;border-radius:32px;padding:5px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));pointer-events:auto}
 nav button{appearance:none;border:0;background:none;font-size:12.5px;font-weight:600;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:27px;pointer-events:auto}
 nav .round{width:64px;height:64px;border-radius:50%;flex:none}
