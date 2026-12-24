@@ -104,6 +104,13 @@ const base = A => A.run('({...copy(DEF), ...copy(START), apiKey: "x"})');
   check('rustdag heeft een lege baan', day('2027-01-08').segs.length === 0, day('2027-01-08'));
   check('doel op de baan', p.f1 === '18 km' && p.f3 === 'nog 2 weken en 5 dagen', p);
 }
+/* ===== bestand voor de widget ===== */
+{
+  const {vorm} = require('../widget/maak'), A = load('2027-01-05T09:00:00', {lc2_settings: {...KEY}});
+  A.run('VD = {vd: 45, easyAdj: 0}'); const v = vorm(A.run('planRec(sIntervals("VO2max-intervallen", "", "vo2", 5, 3, 2, 12))')), l = vorm(A.run('planRec({title:"Lange duurloop 14 km", type:"Lang", blocks:[blk(null,1,[kmStep(14)])]})'));
+  check('widget: intervaltraining', v.big === '5 × 3 min' && v.name === 'VO2max-intervallen' && v.sub === '47 minuten' && v.seg.length === 12, v);
+  check('widget: duurloop met een stukje per km', l.big === '14 km' && l.seg.length === 14, l);
+}
 /* ===== Garmin-bestand: voorbeeld van een training van 12 min inlopen, 3x 8 min met 2 min rust en 10 min uitlopen ===== */
 (async () => {
   const A = load('2027-01-02T09:00:00', {lc2_settings: {...KEY}}), b = require('fs').readFileSync(__dirname + '/voorbeeld.fit.gz');

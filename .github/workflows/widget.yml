@@ -1,0 +1,34 @@
+# Houdt de widget op de iPhone bij: rekent je training en scores uit en zet ze op de tak "widget" (widget.json).
+# De API key staat als geheim INTERVALS_KEY bij Settings, Secrets and variables, Actions. Nooit in de code.
+name: Widget bijwerken
+on:
+  schedule:
+    - cron: '2-59/5 4-22 * * *'   # elke 5 minuten overdag (UTC). Vaker staat GitHub niet toe, en het kan later worden
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: widget
+jobs:
+  widget:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TZ: Europe/Amsterdam
+    steps:
+      - uses: actions/checkout@v4
+      - name: Vorige versie ophalen
+        run: (git fetch -q --depth=1 origin widget && git show FETCH_HEAD:widget.json > "$RUNNER_TEMP/vorige.json") || echo '{}' > "$RUNNER_TEMP/vorige.json"
+      - name: Training en scores uitrekenen
+        env:
+          INTERVALS_KEY: ${{ secrets.INTERVALS_KEY }}
+        run: node widget/maak.js "$RUNNER_TEMP/vorige.json" "$RUNNER_TEMP/nieuw.json"
+      - name: Klaarzetten voor de widget
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -f "$RUNNER_TEMP/nieuw.json" ] || exit 0
+          mkdir "$RUNNER_TEMP/uit" && cd "$RUNNER_TEMP/uit" && cp ../nieuw.json widget.json
+          git init -q -b widget && git add widget.json
+          git -c user.name=loopcoach -c user.email=noreply@users.noreply.github.com commit -q -m "Widget bijgewerkt"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" widget

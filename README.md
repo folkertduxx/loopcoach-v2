@@ -28,4 +28,7 @@ De stijl staat in `css/app.css` (stijl Glas), het lettertype Onest in `font/` (v
 ## Wijzigen
 1. `node tests/test.js` moet slagen.
 2. Verhoog het nummer achter `?v=` in `index.html`, anders gebruikt de telefoon oude bestanden.
-3. De API key staat alleen op de telefoon, nooit in de code.
+3. De API key staat op de telefoon en, voor de widget, als geheim `INTERVALS_KEY` in GitHub. Nooit in de code.
+
+## Widget op de iPhone
+De taak `.github/workflows/widget.yml` draait overdag ongeveer elke 5 minuten. `widget/maak.js` rekent met de code van de app je training en scores uit en zet ze op de tak `widget` (`widget.json`, openbaar: alleen training en scores). Is er niets veranderd, dan doet hij niets. De widget zelf is een Claude-widget en leest dat bestand.
